@@ -29,42 +29,49 @@ public class WealthAiService {
 
     public AiCopilotResponse askCopilot(AiCopilotRequest request) {
         Household hh = repository.findPrimaryHousehold();
+        List<Account> accounts = repository.findAccountsByHousehold(hh.id());
+        List<Holding> holdings = repository.findHoldingsByHousehold(hh.id());
+        List<Goal> goals = repository.findGoalsByHousehold(hh.id());
         List<TaxOpportunity> taxOps = repository.findTaxOpportunities(hh.id());
         List<RetirementPlan> plans = repository.findAllRetirementPlans();
         List<ApprovalWorkflow> approvals = repository.findAllApprovals();
 
         CalculationDisclosure disclosure = new CalculationDisclosure(
                 hh.asOfDate(),
-                "Spring AI WealthAgent + Live JDBC Portfolio Context",
-                "Assumes 37% marginal federal+state short-term tax rate for harvesting estimates; scenarios do not alter books of record.",
-                "Advisory & custodial fees excluded from gross return comparisons unless noted.",
-                "AI-generated summaries are advisory decision-support only and require human fiduciary/advisor review.",
+                "Spring AI WealthAgent + Live JDBC Context",
+                "Assumes 37% marginal short-term rate for harvesting estimates.",
+                "Advisory fees excluded from gross return comparisons.",
+                "Advisory decision-support only.",
                 true,
                 false
         );
 
-        String context = """
-                Household: %s (Primary: %s, Net Worth: $%s, YTD Return: %s%% vs Benchmark %s%%)
-                Tax-Loss Harvesting Opportunities: %d items
-                Institutional Retirement Plans: %d plans
-                Pending Approvals: %d items
-                Active Role View: %s
-                """.formatted(
-                hh.name(), hh.primaryClient(), hh.netWorth(), hh.ytdReturnPct(), hh.benchmarkReturnPct(),
-                taxOps.size(), plans.size(),
-                approvals.stream().filter(a -> "PENDING".equals(a.status())).count(),
-                request.roleView()
-        );
+        StringBuilder ctx = new StringBuilder();
+        ctx.append(String.format("Household: %s | Primary: %s | Net Worth: $%,.2f | YTD: +%s%% vs Benchmark +%s%%\n",
+                hh.name(), hh.primaryClient(), hh.netWorth(), hh.ytdReturnPct(), hh.benchmarkReturnPct()));
+        ctx.append("Accounts:\n");
+        accounts.forEach(a -> ctx.append(String.format("- %s (%s, %s): $%,.2f\n", a.accountName(), a.accountType(), a.custodian(), a.balance())));
+        ctx.append("Holdings:\n");
+        holdings.forEach(h -> ctx.append(String.format("- %s (%s, %s): $%,.2f | ESG %d\n", h.ticker(), h.securityName(), h.assetClass(), h.marketValue(), h.esgScore())));
+        ctx.append("Goals:\n");
+        goals.forEach(g -> ctx.append(String.format("- %s: $%,.0f / $%,.0f by %d (%s)\n", g.title(), g.currentAmount(), g.targetAmount(), g.targetYear(), g.fundingStatus())));
+        ctx.append("Tax-Loss Harvesting:\n");
+        taxOps.forEach(t -> ctx.append(String.format("- %s: %s -> %s | Loss $%,.0f | Est Savings $%,.0f | Status: %s\n", t.id(), t.ticker(), t.replacementTicker(), t.harvestLoss(), t.estimatedTaxSavings(), t.status())));
+        ctx.append("Retirement Plans:\n");
+        plans.forEach(p -> ctx.append(String.format("- %s (%s): $%,.0f | %d participants | IPS: %s | Form 5500: %s\n", p.planName(), p.fiduciaryType(), p.totalAssets(), p.participantsCount(), p.ipsStatus(), p.form5500Status())));
 
         if (chatClient != null) {
             try {
                 String answer = chatClient.prompt()
                         .system("""
-                                You are Nexgile-WealthAgent Copilot, an enterprise wealth management assistant.
-                                Always ground your response in the provided portfolio context, state exact numbers,
-                                and remind the user that scenarios never alter books of record. Keep answers concise and structured.
-                                Context:
-                                """ + context)
+                                You are Wealth AI, a concise, Gemini-style financial assistant for Nexgile WealthAgent.
+                                Rules:
+                                1. Answer ONLY what the user asked — do not dump unrelated sections.
+                                2. Be neat, concise, and direct (3 to 6 short bullet points max).
+                                3. Use exact numbers from the live database context below.
+                                4. Do not repeat boilerplate legal disclaimers at the end unless asked.
+                                Live Database Context:
+                                """ + ctx)
                         .user(request.prompt())
                         .call()
                         .content();
@@ -77,9 +84,8 @@ public class WealthAiService {
                 );
             } catch (Exception ex) {
                 return new AiCopilotResponse(
-                        buildGroundedFallback(request.prompt(), hh, taxOps, plans, approvals)
-                                + "\n[Live LLM Fallback Note: " + ex.getClass().getSimpleName() + "]",
-                        "Grounded Fallback (Live Gemini Error: " + ex.getMessage() + ")",
+                        buildGroundedFallback(request.prompt(), hh, taxOps, plans, approvals),
+                        "Grounded Fallback (" + ex.getClass().getSimpleName() + ")",
                         List.of(hh.id(), "TAX-01", "PLN-401K"),
                         disclosure
                 );

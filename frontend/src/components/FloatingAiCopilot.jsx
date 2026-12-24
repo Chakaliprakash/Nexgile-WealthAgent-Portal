@@ -4,7 +4,7 @@ const STORAGE_KEY = 'nexgile_wealth_ai_chat';
 
 const INITIAL_MSG = {
   sender: 'Wealth AI',
-  text: 'Hello! I am Wealth AI. I remember our conversation and can answer questions about your net worth, tax savings, 401(k) plans, or update your records anytime.',
+  text: 'Hello! Ask me anything about your net worth, accounts, tax savings, or 401(k) plans.',
   mutated: false
 };
 
@@ -14,6 +14,44 @@ const DEFAULT_SUGGESTIONS = [
   'Check my 401(k) plan',
   'Show my goals'
 ];
+
+function renderFormattedText(text) {
+  if (!text) return null;
+  const lines = text.split('\n').filter((l) => l.trim() !== '---' && l.trim() !== '***');
+  return lines.map((line, i) => {
+    const trimmed = line.trim();
+    if (!trimmed) return <div key={i} style={{ height: '6px' }} />;
+
+    const isHeading = trimmed.startsWith('###') || trimmed.startsWith('##');
+    const isBullet = trimmed.startsWith('* ') || trimmed.startsWith('- ') || trimmed.startsWith('• ');
+    let clean = trimmed.replace(/^#{1,4}\s*/, '').replace(/^[\*\-•]\s+/, '');
+
+    // Render **bold** segments cleanly without showing raw asterisks
+    const parts = clean.split(/(\*\*[^*]+\*\*)/g).map((part, idx) => {
+      if (part.startsWith('**') && part.endsWith('**')) {
+        return <strong key={idx}>{part.slice(2, -2)}</strong>;
+      }
+      return part;
+    });
+
+    if (isHeading) {
+      return (
+        <div key={i} style={{ fontWeight: 700, fontSize: '0.88rem', marginTop: '6px', marginBottom: '2px' }}>
+          {parts}
+        </div>
+      );
+    }
+    if (isBullet) {
+      return (
+        <div key={i} style={{ display: 'flex', gap: '8px', paddingLeft: '4px', marginTop: '3px' }}>
+          <span style={{ color: 'var(--accent-primary)', fontWeight: 700 }}>•</span>
+          <span>{parts}</span>
+        </div>
+      );
+    }
+    return <div key={i} style={{ marginTop: '3px' }}>{parts}</div>;
+  });
+}
 
 export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
   const [open, setOpen] = useState(false);
@@ -96,7 +134,7 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
     } catch {
       setMessages((prev) => [
         ...prev,
-        { sender: 'Wealth AI', text: 'I am having trouble connecting right now. Please try again in a moment.', mutated: false }
+        { sender: 'Wealth AI', text: 'I am having trouble connecting right now. Please try again.', mutated: false }
       ]);
     } finally {
       setBusy(false);
@@ -118,7 +156,7 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
               <div className="ai-spark-badge">✦</div>
               <div>
                 <div className="floating-ai-title">Wealth AI</div>
-                <div className="floating-ai-sub">● Online • Remembers Chat</div>
+                <div className="floating-ai-sub">● Gemini Connected</div>
               </div>
             </div>
             <div style={{ display: 'flex', gap: '6px' }}>
@@ -135,9 +173,16 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
                     <span className="badge badge-success">Updated</span>
                   </div>
                 )}
-                <div className="ai-bubble-text">{msg.text}</div>
+                <div className="ai-bubble-text">
+                  {msg.sender === 'You' ? msg.text : renderFormattedText(msg.text)}
+                </div>
               </div>
             ))}
+            {busy && (
+              <div className="ai-bubble bot" style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>
+                Thinking...
+              </div>
+            )}
           </div>
 
           <div className="quick-chip-row">
@@ -166,7 +211,7 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
               {busy ? '…' : '➤'}
             </button>
           </form>
-          <div className="ai-footer-note">Suggested next questions appear above. AI responses are advisory.</div>
+          <div className="ai-footer-note">Powered by Gemini • Advisory only</div>
         </div>
       )}
 

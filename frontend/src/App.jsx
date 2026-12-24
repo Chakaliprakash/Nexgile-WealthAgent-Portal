@@ -92,7 +92,7 @@ export default function App() {
       return null;
     }
   });
-  const [activeModule, setActiveModule] = useState('wealth');
+  const [activeModule, setActiveModule] = useState('statistics');
   const [roleView, setRoleView] = useState(ROLES[2]);
   const [dashboard, setDashboard] = useState(null);
   const [taxOps, setTaxOps] = useState([]);
@@ -500,17 +500,17 @@ export default function App() {
           ) : (
             <>
               {activeModule === 'statistics' && (
-                <div style={{ display: 'flex', flexDirection: 'column', gap: '18px' }}>
+                <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>
                   <div className="kpi-grid">
                     <div className="card">
-                      <div className="kpi-label">Portfolio YTD</div>
-                      <div className="kpi-value mono-num" style={{ color: '#1E8E3E' }}>+{dashboard.household.ytdReturnPct}%</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Outperforming benchmark by +1.57%</div>
+                      <div className="kpi-label">Household Net Worth</div>
+                      <div className="kpi-value mono-num">{fmtCurrency(dashboard.household.netWorth)}</div>
+                      <div className="kpi-sub">{dashboard.household.name}</div>
                     </div>
                     <div className="card">
-                      <div className="kpi-label">Benchmark YTD</div>
-                      <div className="kpi-value mono-num">+{dashboard.household.benchmarkReturnPct}%</div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>60/30/10 Policy Index</div>
+                      <div className="kpi-label">Portfolio YTD vs Benchmark</div>
+                      <div className="kpi-value mono-num" style={{ color: '#1E8E3E' }}>+{dashboard.household.ytdReturnPct}%</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Benchmark: +{dashboard.household.benchmarkReturnPct}% (+1.57% Alpha)</div>
                     </div>
                     <div className="card">
                       <div className="kpi-label">Tax Alpha Identified</div>
@@ -524,36 +524,70 @@ export default function App() {
                       <div className="kpi-value mono-num">
                         {Math.round(dashboard.holdings.reduce((s, h) => s + h.esgScore, 0) / Math.max(1, dashboard.holdings.length))}/100
                       </div>
-                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Portfolio sustainability rating</div>
+                      <div style={{ fontSize: '0.78rem', color: 'var(--text-secondary)' }}>Across {dashboard.holdings.length} core holdings</div>
                     </div>
                   </div>
 
                   <div className="two-col">
                     <div className="card">
                       <div className="section-header">
-                        <h3>Asset Allocation Breakdown</h3>
-                        <span className="badge">Live Holdings</span>
+                        <h3>Asset Allocation</h3>
+                        <span className="badge">Live Portfolio</span>
                       </div>
                       {(() => {
                         const entries = Object.entries(dashboard.allocationByAssetClass || {});
                         const total = entries.reduce((s, [, v]) => s + Number(v), 0) || 1;
                         const colors = ['#1A73E8', '#1E8E3E', '#F9AB00', '#D93025'];
+                        const radius = 56;
+                        const circ = 2 * Math.PI * radius;
+                        let offset = 0;
+
                         return (
-                          <div style={{ display: 'flex', flexDirection: 'column', gap: '14px' }}>
-                            {entries.map(([cls, val], idx) => {
-                              const pct = Math.round((Number(val) / total) * 100);
-                              return (
-                                <div key={cls}>
-                                  <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.84rem' }}>
-                                    <strong>{cls}</strong>
-                                    <span className="mono-num">{pct}% ({fmtCurrency(val)})</span>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: '24px', flexWrap: 'wrap' }}>
+                            <svg width="144" height="144" viewBox="0 0 144 144" style={{ flexShrink: 0 }}>
+                              <circle cx="72" cy="72" r={radius} fill="none" stroke="var(--bg-muted)" strokeWidth="18" />
+                              {entries.map(([cls, val], idx) => {
+                                const frac = Number(val) / total;
+                                const dash = frac * circ;
+                                const el = (
+                                  <circle
+                                    key={cls}
+                                    cx="72"
+                                    cy="72"
+                                    r={radius}
+                                    fill="none"
+                                    stroke={colors[idx % colors.length]}
+                                    strokeWidth="18"
+                                    strokeDasharray={`${dash} ${circ - dash}`}
+                                    strokeDashoffset={-offset}
+                                    transform="rotate(-90 72 72)"
+                                  />
+                                );
+                                offset += dash;
+                                return el;
+                              })}
+                              <text x="72" y="70" textAnchor="middle" fontSize="13" fontWeight="700" fill="var(--text-primary)">
+                                {entries.length} Classes
+                              </text>
+                              <text x="72" y="86" textAnchor="middle" fontSize="10" fill="var(--text-secondary)">
+                                100% Tracked
+                              </text>
+                            </svg>
+
+                            <div style={{ flex: 1, minWidth: '180px', display: 'flex', flexDirection: 'column', gap: '10px' }}>
+                              {entries.map(([cls, val], idx) => {
+                                const pct = Math.round((Number(val) / total) * 100);
+                                return (
+                                  <div key={cls} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', fontSize: '0.84rem' }}>
+                                    <span style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
+                                      <span style={{ width: '10px', height: '10px', borderRadius: '50%', background: colors[idx % colors.length] }} />
+                                      <strong>{cls}</strong>
+                                    </span>
+                                    <span className="mono-num">{pct}% • {fmtCurrency(val)}</span>
                                   </div>
-                                  <div className="progress-track">
-                                    <div style={{ height: '100%', width: `${pct}%`, background: colors[idx % colors.length] }} />
-                                  </div>
-                                </div>
-                              );
-                            })}
+                                );
+                              })}
+                            </div>
                           </div>
                         );
                       })()}
@@ -562,36 +596,48 @@ export default function App() {
                     {advisorData && (
                       <div className="card">
                         <div className="section-header">
-                          <h3>10-Year Wealth Trajectory (Median P50)</h3>
-                          <span className="badge">Monte Carlo</span>
+                          <h3>10-Year Wealth Trajectory (Monte Carlo)</h3>
+                          <span className="badge">P10 / P50 / P90</span>
                         </div>
-                        <svg viewBox="0 0 420 150" style={{ width: '100%', height: '150px', overflow: 'visible' }}>
+                        <svg viewBox="0 0 420 160" style={{ width: '100%', height: '160px', overflow: 'visible' }}>
+                          <defs>
+                            <linearGradient id="p50Grad" x1="0" y1="0" x2="0" y2="1">
+                              <stop offset="0%" stopColor="#1A73E8" stopOpacity="0.22" />
+                              <stop offset="100%" stopColor="#1A73E8" stopOpacity="0.0" />
+                            </linearGradient>
+                          </defs>
                           {(() => {
                             const pts = advisorData.monteCarlo || [];
                             if (pts.length === 0) return null;
                             const maxV = Math.max(...pts.map((p) => Number(p.p90)));
                             const minV = Math.min(...pts.map((p) => Number(p.p10)));
                             const span = Math.max(1, maxV - minV);
-                            const toCoords = (key) =>
-                              pts.map((p, i) => {
-                                const x = (i / Math.max(1, pts.length - 1)) * 400 + 10;
-                                const y = 135 - ((Number(p[key]) - minV) / span) * 115;
-                                return `${x},${y}`;
-                              }).join(' ');
+                            const mapPts = (key) =>
+                              pts.map((p, i) => ({
+                                x: (i / Math.max(1, pts.length - 1)) * 400 + 10,
+                                y: 140 - ((Number(p[key]) - minV) / span) * 120
+                              }));
+                            const p50 = mapPts('p50');
+                            const p90 = mapPts('p90');
+                            const p10 = mapPts('p10');
+                            const toStr = (arr) => arr.map((pt) => `${pt.x},${pt.y}`).join(' ');
+                            const areaStr = `${toStr(p50)} ${p50[p50.length - 1].x},140 ${p50[0].x},140`;
                             return (
                               <>
-                                <polyline fill="none" stroke="#DADCE0" strokeWidth="2" strokeDasharray="4 4" points={toCoords('p90')} />
-                                <polyline fill="none" stroke="#1A73E8" strokeWidth="3" points={toCoords('p50')} />
-                                <polyline fill="none" stroke="#1E8E3E" strokeWidth="2" strokeDasharray="4 4" points={toCoords('p10')} />
+                                <polygon fill="url(#p50Grad)" points={areaStr} />
+                                <polyline fill="none" stroke="#DADCE0" strokeWidth="1.5" strokeDasharray="4 4" points={toStr(p90)} />
+                                <polyline fill="none" stroke="#1A73E8" strokeWidth="3" points={toStr(p50)} />
+                                <polyline fill="none" stroke="#1E8E3E" strokeWidth="1.5" strokeDasharray="4 4" points={toStr(p10)} />
+                                {p50.map((pt, idx) => idx % 2 === 0 && (
+                                  <circle key={idx} cx={pt.x} cy={pt.y} r="3.5" fill="#1A73E8" />
+                                ))}
                               </>
                             );
                           })()}
                         </svg>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.75rem', color: 'var(--text-secondary)', marginTop: '6px' }}>
-                          <span>2026: {fmtCurrency(advisorData.monteCarlo[0]?.p50)}</span>
-                          <span style={{ color: '#1A73E8', fontWeight: 600 }}>
-                            2036 Median: {fmtCurrency(advisorData.monteCarlo[advisorData.monteCarlo.length - 1]?.p50)}
-                          </span>
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: '0.78rem', color: 'var(--text-secondary)', marginTop: '8px' }}>
+                          <span>2026 Base: <strong className="mono-num">{fmtCurrency(advisorData.monteCarlo[0]?.p50)}</strong></span>
+                          <span>2036 Median: <strong className="mono-num" style={{ color: '#1A73E8' }}>{fmtCurrency(advisorData.monteCarlo[advisorData.monteCarlo.length - 1]?.p50)}</strong></span>
                         </div>
                       </div>
                     )}
