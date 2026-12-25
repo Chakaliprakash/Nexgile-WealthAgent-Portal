@@ -48,25 +48,62 @@ public class AiDatabaseActionService {
         String lower = raw.toLowerCase();
         Household hh = repository.findPrimaryHousehold();
 
-        // Pie Chart Response when user asks for pie chart / allocation / breakdown
+        // Dynamic Pie Chart Response based on what the user asks for!
         if (lower.contains("pie") || lower.contains("chart") || lower.contains("allocation") || lower.contains("breakdown")) {
-            java.util.Map<String, BigDecimal> alloc = repository.findAllocationByAssetClass(hh.id());
-            String[] palette = {"#1A73E8", "#1E8E3E", "#F9AB00", "#D93025", "#7C3AED"};
+            String[] palette = {"#1A73E8", "#1E8E3E", "#F9AB00", "#D93025", "#7C3AED", "#0F766E"};
             List<java.util.Map<String, Object>> chartPoints = new java.util.ArrayList<>();
-            int idx = 0;
-            for (var entry : alloc.entrySet()) {
-                chartPoints.add(java.util.Map.of(
-                        "label", entry.getKey(),
-                        "value", entry.getValue(),
-                        "color", palette[idx % palette.length]
-                ));
-                idx++;
+            String chartTitle;
+            String sqlSummary;
+
+            if (lower.contains("account") || lower.contains("custodian") || lower.contains("bank") || lower.contains("wealth")) {
+                chartTitle = "Accounts Breakdown";
+                sqlSummary = "SELECT account_name, balance FROM accounts";
+                int idx = 0;
+                for (Account a : repository.findAccountsByHousehold(hh.id())) {
+                    chartPoints.add(java.util.Map.of("label", a.accountType() + " (" + a.custodian().split(" ")[0] + ")", "value", a.balance(), "color", palette[idx++ % palette.length]));
+                }
+            } else if (lower.contains("holding") || lower.contains("stock") || lower.contains("ticker") || lower.contains("etf")) {
+                chartTitle = "Top Holdings Breakdown";
+                sqlSummary = "SELECT ticker, market_value FROM holdings";
+                int idx = 0;
+                for (Holding h : repository.findHoldingsByHousehold(hh.id())) {
+                    chartPoints.add(java.util.Map.of("label", h.ticker(), "value", h.marketValue(), "color", palette[idx++ % palette.length]));
+                }
+            } else if (lower.contains("goal") || lower.contains("target")) {
+                chartTitle = "Financial Goals Target Breakdown";
+                sqlSummary = "SELECT title, target_amount FROM goals";
+                int idx = 0;
+                for (Goal g : repository.findGoalsByHousehold(hh.id())) {
+                    chartPoints.add(java.util.Map.of("label", g.category(), "value", g.targetAmount(), "color", palette[idx++ % palette.length]));
+                }
+            } else if (lower.contains("tax") || lower.contains("harvest")) {
+                chartTitle = "Tax-Loss Harvesting Savings";
+                sqlSummary = "SELECT ticker, estimated_tax_savings FROM tax_opportunities";
+                int idx = 0;
+                for (TaxOpportunity t : repository.findTaxOpportunities(hh.id())) {
+                    chartPoints.add(java.util.Map.of("label", t.ticker() + "→" + t.replacementTicker(), "value", t.estimatedTaxSavings(), "color", palette[idx++ % palette.length]));
+                }
+            } else if (lower.contains("401") || lower.contains("plan") || lower.contains("retirement")) {
+                chartTitle = "Retirement Plans Assets";
+                sqlSummary = "SELECT plan_name, total_assets FROM retirement_plans";
+                int idx = 0;
+                for (RetirementPlan p : repository.findAllRetirementPlans()) {
+                    chartPoints.add(java.util.Map.of("label", p.fiduciaryType(), "value", p.totalAssets(), "color", palette[idx++ % palette.length]));
+                }
+            } else {
+                chartTitle = "Asset Allocation";
+                sqlSummary = "SELECT asset_class, SUM(market_value) FROM holdings GROUP BY asset_class";
+                int idx = 0;
+                for (var entry : repository.findAllocationByAssetClass(hh.id()).entrySet()) {
+                    chartPoints.add(java.util.Map.of("label", entry.getKey(), "value", entry.getValue(), "color", palette[idx++ % palette.length]));
+                }
             }
+
             return new AiCommandResult(
                     "Asia",
-                    "Here is your live **Asset Allocation** breakdown across your portfolio:",
+                    "Here is your live **" + chartTitle + "** chart:",
                     false,
-                    "SELECT asset_class, SUM(market_value) FROM holdings GROUP BY asset_class",
+                    sqlSummary,
                     null,
                     chartPoints
             );
