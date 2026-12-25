@@ -18,7 +18,11 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/api/v1")
-@CrossOrigin(origins = {"http://localhost:5173", "http://127.0.0.1:5173"})
+@CrossOrigin(origins = {
+        "http://localhost:5173",
+        "http://127.0.0.1:5173",
+        "https://nexgile-wealthagent-frontend-production.up.railway.app"
+})
 public class EnterpriseModulesController {
 
     private final EnterpriseJdbcRepository enterpriseRepo;

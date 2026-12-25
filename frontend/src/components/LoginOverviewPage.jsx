@@ -58,9 +58,11 @@ export default function LoginOverviewPage({ onAuthenticated }) {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload)
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data = {};
+      try { data = rawText ? JSON.parse(rawText) : {}; } catch { data = { error: rawText }; }
       if (!res.ok) {
-        setError(data.error || 'Unable to sign in');
+        setError(data.error || `Unable to sign in (HTTP ${res.status})`);
       } else {
         onAuthenticated(data);
       }
@@ -85,9 +87,11 @@ export default function LoginOverviewPage({ onAuthenticated }) {
           roleName
         })
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data = {};
+      try { data = rawText ? JSON.parse(rawText) : {}; } catch { data = { error: rawText }; }
       if (!res.ok) {
-        setError(data.error || 'Google Sign-In failed');
+        setError(data.error || `Google Sign-In failed (HTTP ${res.status})`);
       } else {
         onAuthenticated(data);
       }
