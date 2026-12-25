@@ -329,11 +329,11 @@ export default function App() {
             </div>
 
             <div className="topbar-actions" style={{ position: 'relative' }}>
-              <div className="search-wrap" style={{ width: '150px' }}>
+              <div className="search-wrap" style={{ width: '115px' }}>
                 <input
                   type="text"
                   className="search-input"
-                  style={{ padding: '5px 11px', fontSize: '0.73rem', borderRadius: '999px' }}
+                  style={{ padding: '4px 9px', fontSize: '0.68rem', borderRadius: '999px' }}
                   placeholder="Search..."
                   value={searchQuery}
                   onFocus={() => setSearchFocused(true)}
@@ -382,7 +382,7 @@ export default function App() {
               <select
                 aria-label="Role View"
                 className="btn"
-                style={{ maxWidth: '132px', padding: '5px 8px', fontSize: '0.72rem' }}
+                style={{ maxWidth: '108px', padding: '4px 6px', fontSize: '0.67rem' }}
                 value={roleView}
                 onChange={(e) => setRoleView(e.target.value)}
               >

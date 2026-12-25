@@ -130,10 +130,9 @@ public class WealthPortalController {
     public AiCommandResult executeAiDbCommand(@RequestBody Map<String, String> body) {
         String prompt = body.getOrDefault("prompt", "");
         String history = body.getOrDefault("history", "");
-        String agent = body.getOrDefault("agent", "Wealth AI");
+        String agent = body.getOrDefault("agent", "Asia");
         String role = body.getOrDefault("roleView", "Advisor & Compliance");
-        String combined = history.isBlank() ? prompt : "Recent conversation:\n" + history + "\n\nCurrent question: " + prompt;
-        return aiDatabaseActionService.executeCommand(prompt.isBlank() ? combined : prompt, agent, role);
+        return aiDatabaseActionService.executeCommand(prompt, history, agent, role);
     }
 
     @GetMapping("/agents/roster")

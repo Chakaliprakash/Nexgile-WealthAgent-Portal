@@ -17,8 +17,13 @@ public class AiDatabaseActionService {
             String reply,
             boolean databaseMutated,
             String sqlActionSummary,
-            List<AgentBriefing> updatedAgents
-    ) {}
+            List<AgentBriefing> updatedAgents,
+            List<java.util.Map<String, Object>> chartData
+    ) {
+        public AiCommandResult(String agentName, String reply, boolean databaseMutated, String sqlActionSummary, List<AgentBriefing> updatedAgents) {
+            this(agentName, reply, databaseMutated, sqlActionSummary, updatedAgents, null);
+        }
+    }
 
     private final WealthJdbcRepository repository;
     private final WealthAiService aiService;
@@ -35,9 +40,37 @@ public class AiDatabaseActionService {
     }
 
     public AiCommandResult executeCommand(String prompt, String selectedAgent, String roleView) {
+        return executeCommand(prompt, "", selectedAgent, roleView);
+    }
+
+    public AiCommandResult executeCommand(String prompt, String history, String selectedAgent, String roleView) {
         String raw = prompt == null ? "" : prompt.trim();
         String lower = raw.toLowerCase();
         Household hh = repository.findPrimaryHousehold();
+
+        // Pie Chart Response when user asks for pie chart / allocation / breakdown
+        if (lower.contains("pie") || lower.contains("chart") || lower.contains("allocation") || lower.contains("breakdown")) {
+            java.util.Map<String, BigDecimal> alloc = repository.findAllocationByAssetClass(hh.id());
+            String[] palette = {"#1A73E8", "#1E8E3E", "#F9AB00", "#D93025", "#7C3AED"};
+            List<java.util.Map<String, Object>> chartPoints = new java.util.ArrayList<>();
+            int idx = 0;
+            for (var entry : alloc.entrySet()) {
+                chartPoints.add(java.util.Map.of(
+                        "label", entry.getKey(),
+                        "value", entry.getValue(),
+                        "color", palette[idx % palette.length]
+                ));
+                idx++;
+            }
+            return new AiCommandResult(
+                    "Asia",
+                    "Here is your live **Asset Allocation** breakdown across your portfolio:",
+                    false,
+                    "SELECT asset_class, SUM(market_value) FROM holdings GROUP BY asset_class",
+                    null,
+                    chartPoints
+            );
+        }
 
         // 1. Direct DB Action: Approve / Reject Tax Harvest (e.g., "Approve TAX-01")
         Matcher taxMatcher = Pattern.compile("\\b(approve|reject)\\s+(tax-\\d+)\\b", Pattern.CASE_INSENSITIVE).matcher(raw);
@@ -170,10 +203,13 @@ public class AiDatabaseActionService {
             );
         }
 
-        // 7. Default: Grounded Spring AI Copilot query
-        AiCopilotResponse copilot = aiService.askCopilot(new AiCopilotRequest(raw, roleView));
+        // 7. Default: Grounded Spring AI Copilot query (with conversation history!)
+        String promptWithHistory = (history == null || history.isBlank())
+                ? raw
+                : "Recent conversation:\n" + history + "\n\nLatest user message: " + raw;
+        AiCopilotResponse copilot = aiService.askCopilot(new AiCopilotRequest(promptWithHistory, roleView));
         return new AiCommandResult(
-                selectedAgent == null || selectedAgent.isBlank() ? "WealthAgent Copilot" : selectedAgent,
+                "Asia",
                 copilot.answer(),
                 false,
                 "Grounded DB Context (" + copilot.engineMode() + ")",

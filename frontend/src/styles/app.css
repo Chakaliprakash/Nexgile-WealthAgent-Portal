@@ -219,13 +219,13 @@ h1, h2, h3, .serif-title, .floating-ai-title {
 .topbar-actions {
   display: flex;
   align-items: center;
-  gap: 6px;
+  gap: 4px;
   flex-shrink: 0;
 }
 
 .topbar-actions .btn {
-  padding: 5px 10px;
-  font-size: 0.72rem;
+  padding: 4px 8px;
+  font-size: 0.67rem;
   white-space: nowrap;
 }
 
@@ -360,18 +360,18 @@ h1, h2, h3, .serif-title, .floating-ai-title {
 }
 
 .floating-ai-circle-fab {
-  width: 54px;
-  height: 54px;
+  width: 42px;
+  height: 42px;
   border-radius: 50%;
   border: none;
   background: #1A73E8;
   color: #FFFFFF;
-  font-size: 1.35rem;
+  font-size: 1.05rem;
   cursor: pointer;
-  box-shadow: 0 8px 24px rgba(26, 115, 232, 0.35);
+  box-shadow: 0 6px 18px rgba(26, 115, 232, 0.32);
   display: grid;
   place-items: center;
-  transition: transform 0.2s var(--ease-apple);
+  transition: transform 0.2s var(--ease-apple), background 0.25s ease;
 }
 
 .floating-ai-circle-fab:hover {
@@ -908,23 +908,17 @@ td {
 .top-nav-links {
   display: flex;
   align-items: center;
-  gap: 5px;
-  min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
-}
-
-.top-nav-links::-webkit-scrollbar {
-  display: none;
+  gap: 3px;
+  flex-wrap: nowrap;
 }
 
 .top-nav-link {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-size: 0.72rem;
+  font-size: 0.67rem;
   font-weight: 600;
-  padding: 5px 10px;
+  padding: 4px 7px;
   border-radius: 999px;
   cursor: pointer;
   white-space: nowrap;
