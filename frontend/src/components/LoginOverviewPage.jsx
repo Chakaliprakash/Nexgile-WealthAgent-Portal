@@ -24,9 +24,9 @@ const SHOWCASE_CARDS = [
     img: 'https://images.unsplash.com/photo-1554224155-6726b3ff858f?auto=format&fit=crop&w=900&q=80'
   },
   {
-    tag: 'INSTITUTIONAL 401(K)',
-    title: 'ERISA 3(38) & Form 5500.',
-    desc: 'Plan health, IPS compliance, and participant readiness in one place.',
+    tag: 'COMPANY PLANS',
+    title: 'Employer pension & compliance.',
+    desc: 'Track plan health, annual filings, and employee readiness.',
     img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80'
   },
   {
@@ -108,7 +108,7 @@ export default function LoginOverviewPage({ onAuthenticated }) {
         <div className="apple-navbar-inner">
           <div style={{ display: 'flex', alignItems: 'center', gap: '10px' }}>
             <img src="/logo.png" alt="Nexgile WealthAgent" className="brand-logo-img" />
-            <span style={{ fontWeight: 600, fontSize: '0.94rem' }}>Nexgile WealthAgent</span>
+            <span style={{ fontWeight: 600, fontSize: '0.94rem' }}>NexWealth</span>
           </div>
           <nav className="top-nav-links">
             <a className="top-nav-link active" href="#overview">Overview</a>
@@ -137,7 +137,7 @@ export default function LoginOverviewPage({ onAuthenticated }) {
       <section id="overview" className="landing-hero-banner">
         <div className="landing-hero-content">
           <h1 className="landing-hero-headline">
-            WealthAgent. <span>Clarity for every generation.</span>
+            NexWealth. <span>Clarity for every generation.</span>
           </h1>
           <p className="landing-hero-lead">
             A unified private wealth and institutional retirement platform built for families, financial advisors, and plan fiduciaries.
@@ -201,7 +201,7 @@ export default function LoginOverviewPage({ onAuthenticated }) {
             <div style={{ textAlign: 'center', marginBottom: '18px' }}>
               <img src="/logo.png" alt="Nexgile WealthAgent" className="brand-logo-img" style={{ width: '44px', height: '44px', marginBottom: '10px' }} />
               <h2 style={{ fontSize: '1.35rem', marginBottom: '4px' }}>
-                {mode === 'login' ? 'Sign in to Nexgile WealthAgent' : 'Create your account'}
+                {mode === 'login' ? 'Sign in to NexWealth' : 'Create your account'}
               </h2>
               <p style={{ fontSize: '0.82rem', color: 'var(--text-secondary)' }}>
                 Access your personalized wealth and retirement workspace.

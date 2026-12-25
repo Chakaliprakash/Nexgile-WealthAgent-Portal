@@ -14,7 +14,7 @@ const DEFAULT_SUGGESTIONS = [
   'Show pie chart',
   'Summarize my net worth',
   'Review my tax savings',
-  'Check my 401(k) plan'
+  'Check my pension plan'
 ];
 
 function renderFormattedText(text) {

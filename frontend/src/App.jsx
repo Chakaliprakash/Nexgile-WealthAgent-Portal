@@ -7,8 +7,8 @@ const MODULES = [
   { id: 'wealth', label: 'Wealth' },
   { id: 'statistics', label: 'Statistics' },
   { id: 'tax', label: 'Tax & Estate' },
-  { id: 'institutional', label: '401(k) Plans' },
-  { id: 'participant', label: 'Retirement' },
+  { id: 'institutional', label: 'Company Plans' },
+  { id: 'participant', label: 'My Pension' },
   { id: 'advisor', label: 'Advisory' },
   { id: 'integrations', label: 'Connections' },
   { id: 'admin', label: 'Governance' }
@@ -50,9 +50,9 @@ const LANDING_CARDS = [
     target: 'tax'
   },
   {
-    tag: 'INSTITUTIONAL 401(K)',
-    title: 'ERISA 3(38) & Form 5500.',
-    desc: 'Plan health, IPS compliance, and participant readiness in one place.',
+    tag: 'COMPANY PLANS',
+    title: 'Employer pension & compliance.',
+    desc: 'Track plan health, annual filings, and employee readiness.',
     img: 'https://images.unsplash.com/photo-1460925895917-afdab827c52f?auto=format&fit=crop&w=900&q=80',
     target: 'institutional'
   },
@@ -76,9 +76,9 @@ const ROLE_DESCRIPTIONS = {
 };
 
 const fmtCurrency = (val) =>
-  new Intl.NumberFormat('en-US', {
+  new Intl.NumberFormat('en-IN', {
     style: 'currency',
-    currency: 'USD',
+    currency: 'INR',
     maximumFractionDigits: 0
   }).format(Number(val || 0));
 
@@ -92,7 +92,7 @@ export default function App() {
       return null;
     }
   });
-  const [activeModule, setActiveModule] = useState('statistics');
+  const [activeModule, setActiveModule] = useState('overview');
   const [roleView, setRoleView] = useState(ROLES[2]);
   const [dashboard, setDashboard] = useState(null);
   const [taxOps, setTaxOps] = useState([]);
@@ -303,8 +303,8 @@ export default function App() {
           <div className="apple-navbar-inner">
             <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
               <div className="brand-inline" onClick={() => setActiveModule('overview')} title="Back to Overview">
-                <img src="/logo.png" alt="Nexgile WealthAgent" className="brand-logo-img" />
-                <span>Nexgile</span>
+                <img src="/logo.png" alt="NexWealth" className="brand-logo-img" />
+                <span>NexWealth</span>
               </div>
               <nav className="top-nav-links">
                 {visibleModules.map((m) => (
@@ -435,7 +435,7 @@ export default function App() {
             <section className="landing-hero-banner" style={{ minHeight: '58vh' }}>
               <div className="landing-hero-content">
                 <h1 className="landing-hero-headline">
-                  WealthAgent. <span>Clarity for every generation.</span>
+                  NexWealth. <span>Clarity for every generation.</span>
                 </h1>
                 <p className="landing-hero-lead">
                   Welcome back, {authUser?.fullName}. You are viewing as <strong>{roleView}</strong> — select any module below or in the top bar.
@@ -841,24 +841,24 @@ export default function App() {
               {activeModule === 'institutional' && (
                 <div className="card">
                   <div className="section-header">
-                    <h3>Institutional Retirement Plans — 3(38) Fiduciary, Form 5500 & Fee Benchmarking</h3>
+                    <h3>Company Pension Plans — Compliance &amp; Fee Summary</h3>
                   </div>
                   <div className="table-wrap">
                     <table>
                       <thead>
-                        <tr><th>Plan Name</th><th>Fiduciary</th><th>Total Assets</th><th>Participants</th><th>Participation</th><th>IPS Status</th><th>Form 5500</th><th>Fee vs Benchmark</th></tr>
+                        <tr><th>Plan Name</th><th>Type</th><th>Total Assets</th><th>Employees</th><th>Participation</th><th>Compliance</th><th>Annual Filing</th><th>Fee / Benchmark</th></tr>
                       </thead>
                       <tbody>
                         {retirement.plans.map((p) => (
                           <tr key={p.id}>
-                            <td><strong>{p.planName}</strong><br /><small>{p.sponsorName}</small></td>
-                            <td><span className="badge">{p.fiduciaryType}</span></td>
+                            <td><strong>{p.planName.replace('401(k)', 'Pension')}</strong><br /><small>{p.sponsorName}</small></td>
+                            <td><span className="badge">Managed Plan</span></td>
                             <td className="mono-num">{fmtCurrency(p.totalAssets)}</td>
-                            <td className="mono-num">{p.participantsCount.toLocaleString()}</td>
+                            <td className="mono-num">{p.participantsCount.toLocaleString('en-IN')}</td>
                             <td className="mono-num">{p.participationRatePct}%</td>
-                            <td><span className={`badge ${p.ipsStatus === 'COMPLIANT' ? 'badge-success' : 'badge-warning'}`}>{p.ipsStatus}</span></td>
-                            <td>{p.form5500Status}</td>
-                            <td className="mono-num">${p.perParticipantFee} / ${p.benchmarkFee}</td>
+                            <td><span className={`badge ${p.ipsStatus === 'COMPLIANT' ? 'badge-success' : 'badge-warning'}`}>{p.ipsStatus === 'COMPLIANT' ? 'Compliant' : 'Needs Review'}</span></td>
+                            <td>{p.form5500Status === 'FILED_ON_TIME' ? 'Filed' : 'In Review'}</td>
+                            <td className="mono-num">₹{p.perParticipantFee} / ₹{p.benchmarkFee}</td>
                           </tr>
                         ))}
                       </tbody>
@@ -876,8 +876,8 @@ export default function App() {
                         <span className="badge badge-success">Readiness: {retirement.participant.readinessScore}/100</span>
                       </div>
                       <div className="kpi-grid">
-                        <div><div className="kpi-label">401(k) Balance</div><div className="kpi-value mono-num">{fmtCurrency(retirement.participant.balance)}</div></div>
-                        <div><div className="kpi-label">Roth / Traditional</div><div className="kpi-value mono-num">{retirement.participant.rothPct}% / {retirement.participant.traditionalPct}%</div></div>
+                        <div><div className="kpi-label">Pension Balance</div><div className="kpi-value mono-num">{fmtCurrency(retirement.participant.balance)}</div></div>
+                        <div><div className="kpi-label">Tax-Free / Pre-Tax</div><div className="kpi-value mono-num">{retirement.participant.rothPct}% / {retirement.participant.traditionalPct}%</div></div>
                         <div><div className="kpi-label">Deferral + Match</div><div className="kpi-value mono-num">{retirement.participant.deferralPct}% + {retirement.participant.employerMatchPct}%</div></div>
                         <div><div className="kpi-label">Vested</div><div className="kpi-value mono-num">{retirement.participant.vestedPct}%</div></div>
                       </div>
