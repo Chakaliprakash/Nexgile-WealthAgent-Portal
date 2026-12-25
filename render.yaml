@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: nexwealth-backend
+    runtime: docker
+    rootDir: backend
+    dockerfilePath: ./Dockerfile
+    plan: free
+    envVars:
+      - key: SPRING_PROFILES_ACTIVE
+        value: h2
+      - key: GEMINI_API_KEY
+        sync: false
+      - key: AUTH_JWT_SECRET
+        generateValue: true
