@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 
 const STORAGE_KEY = 'nexgile_asia_ai_chat';
 const AI_THEMES = ['#1A73E8', '#1E8E3E', '#D93025', '#7C3AED', '#0F766E', '#E37400'];
@@ -99,8 +99,11 @@ function InlinePieChart({ data }) {
 
 export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
   const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
   const [input, setInput] = useState('');
   const [busy, setBusy] = useState(false);
+  const [elapsed, setElapsed] = useState(0);
+  const [copiedIdx, setCopiedIdx] = useState(null);
   const [themeIdx, setThemeIdx] = useState(0);
   const [suggestions, setSuggestions] = useState(DEFAULT_SUGGESTIONS);
   const [messages, setMessages] = useState(() => {
@@ -116,6 +119,11 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
     return [INITIAL_MSG];
   });
 
+  const abortRef = useRef(null);
+  const streamRef = useRef(null);
+  const messagesEndRef = useRef(null);
+  const lastPromptRef = useRef('');
+
   const accentColor = AI_THEMES[themeIdx % AI_THEMES.length];
 
   useEffect(() => {
@@ -124,7 +132,29 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
     } catch {
       // ignore storage errors
     }
-  }, [messages]);
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, busy]);
+
+  useEffect(() => {
+    if (!busy) {
+      setElapsed(0);
+      return;
+    }
+    const timer = setInterval(() => setElapsed((s) => s + 1), 1000);
+    return () => clearInterval(timer);
+  }, [busy]);
+
+  const stopGeneration = () => {
+    if (abortRef.current) {
+      abortRef.current.abort();
+      abortRef.current = null;
+    }
+    if (streamRef.current) {
+      clearInterval(streamRef.current);
+      streamRef.current = null;
+    }
+    setBusy(false);
+  };
 
   const computeFollowUpSuggestions = (promptText) => {
     const q = promptText.toLowerCase();
@@ -137,10 +167,48 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
     return DEFAULT_SUGGESTIONS;
   };
 
+  const streamTextIntoLastMessage = (fullText, mutated, chartData) => {
+    const words = (fullText || '').split(' ');
+    let idx = 0;
+
+    setMessages((prev) => [
+      ...prev,
+      { sender: 'Asia', text: '', mutated, chartData: null }
+    ]);
+
+    streamRef.current = setInterval(() => {
+      idx += 2;
+      const chunk = words.slice(0, idx).join(' ');
+      const done = idx >= words.length;
+      setMessages((prev) => {
+        const copy = [...prev];
+        const last = copy.length - 1;
+        if (last >= 0 && copy[last].sender === 'Asia') {
+          copy[last] = {
+            ...copy[last],
+            text: chunk,
+            chartData: done ? chartData : null
+          };
+        }
+        return copy;
+      });
+      if (done) {
+        clearInterval(streamRef.current);
+        streamRef.current = null;
+        setBusy(false);
+      }
+    }, 28);
+  };
+
   const sendCommand = async (promptText) => {
     const clean = (promptText || input).trim();
-    if (!clean || busy) return;
+    if (!clean) return;
 
+    if (busy) {
+      stopGeneration();
+    }
+
+    lastPromptRef.current = clean;
     const historyText = messages
       .slice(-8)
       .map((m) => `${m.sender}: ${m.text}`)
@@ -149,6 +217,10 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
     setMessages((prev) => [...prev, { sender: 'You', text: clean }]);
     if (!promptText) setInput('');
     setBusy(true);
+
+    const controller = new AbortController();
+    abortRef.current = controller;
+    const timeoutId = setTimeout(() => controller.abort(), 20000);
 
     try {
       const res = await fetch('/api/v1/ai/command', {
@@ -159,34 +231,44 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
           history: historyText,
           agent: 'Asia',
           roleView
-        })
+        }),
+        signal: controller.signal
       });
-      if (!res.ok) throw new Error('Service unavailable');
+      clearTimeout(timeoutId);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
       const data = await res.json();
-      setMessages((prev) => [
-        ...prev,
-        {
-          sender: 'Asia',
-          text: data.reply,
-          mutated: data.databaseMutated,
-          chartData: data.chartData || null
-        }
-      ]);
       setSuggestions(computeFollowUpSuggestions(clean));
       if (data.databaseMutated || data.updatedAgents) {
         onDatabaseMutated();
       }
-    } catch {
+      streamTextIntoLastMessage(data.reply, data.databaseMutated, data.chartData || null);
+    } catch (err) {
+      clearTimeout(timeoutId);
+      setBusy(false);
       setMessages((prev) => [
         ...prev,
-        { sender: 'Asia', text: 'I could not connect right now. Please try again.', mutated: false, chartData: null }
+        {
+          sender: 'Asia',
+          text: err.name === 'AbortError'
+            ? 'Response stopped. Ask anything else whenever you are ready.'
+            : 'I could not reach the server right now. Please try again.',
+          mutated: false,
+          chartData: null
+        }
       ]);
     } finally {
-      setBusy(false);
+      abortRef.current = null;
     }
   };
 
+  const handleCopy = (text, idx) => {
+    navigator.clipboard?.writeText(text);
+    setCopiedIdx(idx);
+    setTimeout(() => setCopiedIdx(null), 1500);
+  };
+
   const resetChat = () => {
+    stopGeneration();
     setThemeIdx((prev) => (prev + 1) % AI_THEMES.length);
     setMessages([INITIAL_MSG]);
     setSuggestions(DEFAULT_SUGGESTIONS);
@@ -196,7 +278,7 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
   return (
     <div className="floating-ai-root">
       {open && (
-        <div className="floating-ai-drawer">
+        <div className={`floating-ai-drawer ${expanded ? 'expanded' : ''}`}>
           <div className="floating-ai-header">
             <div style={{ display: 'flex', alignItems: 'center', gap: '9px' }}>
               <div className="ai-spark-badge" style={{ background: accentColor }}>✦</div>
@@ -205,8 +287,11 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
                 <div className="floating-ai-sub">● Online</div>
               </div>
             </div>
-            <div style={{ display: 'flex', gap: '6px' }}>
+            <div style={{ display: 'flex', gap: '5px' }}>
               <button className="icon-btn" title="New Chat (Changes Color)" onClick={resetChat}>+</button>
+              <button className="icon-btn" title={expanded ? 'Compact' : 'Expand'} onClick={() => setExpanded(!expanded)}>
+                {expanded ? '↙' : '⤢'}
+              </button>
               <button className="icon-btn" title="Close" onClick={() => setOpen(false)}>×</button>
             </div>
           </div>
@@ -227,13 +312,26 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
                   {msg.sender === 'You' ? msg.text : renderFormattedText(msg.text)}
                 </div>
                 {msg.chartData && <InlinePieChart data={msg.chartData} />}
+                {msg.sender === 'Asia' && msg.text && idx > 0 && (
+                  <div className="ai-action-row">
+                    <button className="ai-mini-action" onClick={() => handleCopy(msg.text, idx)}>
+                      {copiedIdx === idx ? 'Copied' : 'Copy'}
+                    </button>
+                    {idx === messages.length - 1 && !busy && lastPromptRef.current && (
+                      <button className="ai-mini-action" onClick={() => sendCommand(lastPromptRef.current)}>
+                        ↻ Regenerate
+                      </button>
+                    )}
+                  </div>
+                )}
               </div>
             ))}
-            {busy && (
+            {busy && !streamRef.current && (
               <div className="ai-bubble bot" style={{ color: 'var(--text-secondary)', fontStyle: 'italic' }}>
-                Asia is thinking...
+                Asia is thinking… {elapsed > 0 ? `${elapsed}s` : ''}
               </div>
             )}
+            <div ref={messagesEndRef} />
           </div>
 
           <div className="quick-chip-row">
@@ -248,7 +346,11 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
             className="floating-ai-form"
             onSubmit={(e) => {
               e.preventDefault();
-              sendCommand();
+              if (busy) {
+                stopGeneration();
+              } else {
+                sendCommand();
+              }
             }}
           >
             <input
@@ -258,11 +360,23 @@ export default function FloatingAiCopilot({ roleView, onDatabaseMutated }) {
               onChange={(e) => setInput(e.target.value)}
               placeholder="Ask Asia anything..."
             />
-            <button type="submit" className="ai-send-btn" style={{ background: accentColor }} disabled={busy}>
-              {busy ? '…' : '➤'}
-            </button>
+            {busy ? (
+              <button
+                type="button"
+                className="ai-send-btn"
+                style={{ background: '#202124' }}
+                onClick={stopGeneration}
+                title="Stop generating"
+              >
+                ■
+              </button>
+            ) : (
+              <button type="submit" className="ai-send-btn" style={{ background: accentColor }} title="Send">
+                ➤
+              </button>
+            )}
           </form>
-          <div className="ai-footer-note">Asia • Click + for a new chat &amp; color theme</div>
+          <div className="ai-footer-note">Asia • Click ■ to stop or + for a new chat</div>
         </div>
       )}
 

@@ -769,7 +769,41 @@ td {
   gap: 6px;
   padding: 8px 14px;
   overflow-x: auto;
+  scrollbar-width: none;
   border-top: 1px solid var(--border-subtle);
+}
+
+.quick-chip-row::-webkit-scrollbar {
+  display: none;
+}
+
+.floating-ai-drawer.expanded {
+  width: min(720px, calc(100vw - 32px));
+  height: min(680px, calc(100vh - 96px));
+}
+
+.ai-action-row {
+  display: flex;
+  gap: 8px;
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.ai-mini-action {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 0.68rem;
+  font-weight: 600;
+  cursor: pointer;
+  padding: 2px 4px;
+  border-radius: 4px;
+}
+
+.ai-mini-action:hover {
+  color: var(--text-primary);
+  background: var(--bg-muted);
 }
 
 .quick-chip {
