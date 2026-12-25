@@ -301,7 +301,7 @@ export default function App() {
       <main className="main-area">
         <header className="apple-navbar">
           <div className="apple-navbar-inner">
-            <div style={{ display: 'flex', alignItems: 'center', gap: '18px' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: '10px', minWidth: 0 }}>
               <div className="brand-inline" onClick={() => setActiveModule('overview')} title="Back to Overview">
                 <img src="/logo.png" alt="Nexgile WealthAgent" className="brand-logo-img" />
                 <span>Nexgile</span>
@@ -329,12 +329,12 @@ export default function App() {
             </div>
 
             <div className="topbar-actions" style={{ position: 'relative' }}>
-              <div className="search-wrap" style={{ width: '230px' }}>
+              <div className="search-wrap" style={{ width: '150px' }}>
                 <input
                   type="text"
                   className="search-input"
-                  style={{ padding: '6px 14px', fontSize: '0.78rem', borderRadius: '999px' }}
-                  placeholder="Search accounts, goals, plans..."
+                  style={{ padding: '5px 11px', fontSize: '0.73rem', borderRadius: '999px' }}
+                  placeholder="Search..."
                   value={searchQuery}
                   onFocus={() => setSearchFocused(true)}
                   onBlur={() => setTimeout(() => setSearchFocused(false), 180)}
@@ -382,7 +382,7 @@ export default function App() {
               <select
                 aria-label="Role View"
                 className="btn"
-                style={{ maxWidth: '150px', padding: '5px 10px', fontSize: '0.75rem' }}
+                style={{ maxWidth: '132px', padding: '5px 8px', fontSize: '0.72rem' }}
                 value={roleView}
                 onChange={(e) => setRoleView(e.target.value)}
               >
